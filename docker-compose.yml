@@ -1,0 +1,33 @@
+name: pasteleria
+
+services:
+  db:
+    image: mysql:8.4
+    environment:
+      MYSQL_DATABASE: pasteleria
+      MYSQL_ROOT_PASSWORD: root
+    volumes:
+      - db_data:/var/lib/mysql
+    healthcheck:
+      # 127.0.0.1 (TCP) para que el chequeo pase solo cuando MySQL ya terminó de inicializarse.
+      test: ["CMD", "mysqladmin", "ping", "-h", "127.0.0.1", "-uroot", "-proot"]
+      interval: 5s
+      timeout: 5s
+      retries: 30
+
+  backend:
+    build: .
+    ports:
+      - "8080:8080"
+    environment:
+      DB_URL: jdbc:mysql://db:3306/pasteleria?allowPublicKeyRetrieval=true&useSSL=false
+      DB_USER: root
+      DB_PASSWORD: root
+      # Hora de Chile para la fecha de los pedidos (el contenedor usa UTC por defecto).
+      TZ: America/Santiago
+    depends_on:
+      db:
+        condition: service_healthy
+
+volumes:
+  db_data:
